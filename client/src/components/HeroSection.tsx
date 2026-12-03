@@ -1,168 +1,197 @@
-import React from 'react';
-import { Button } from '@/components/ui/button';
-import { Calendar, Mic } from 'lucide-react';
-import { useScrollAnimation } from '@/hooks/useScrollAnimation';
-import { Link } from 'react-router-dom';
-import hero1 from '@/assets/hornbillMusic (1).jpg';
-import hero2 from '@/assets/hornbillMusic (3).jpg';
-import hero3 from '@/assets/hornbillMusic (2).jpg';
+import React, { useState, useEffect } from "react";
+import { Ticket, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useScrollAnimation } from "@/hooks/useScrollAnimation";
+import { toast } from "sonner";
 
+interface HeroImage {
+  _id: string;
+  desktop: string;
+  mobile: string;
+  alt: string;
+}
 
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
-import Autoplay from "embla-carousel-autoplay";
+const API_BASE_URL = import.meta.env.VITE_SERVER_BASE_URL || "";
 
-const HeroSection = () => {
-  const { elementRef: statsRef, isVisible: statsVisible } = useScrollAnimation<HTMLDivElement>();
+const HeroSection: React.FC = () => {
+  const { elementRef: statsRef, isVisible: statsVisible } =
+    useScrollAnimation<HTMLDivElement>();
 
-  const carouselSlides = [
-    {
-      id: 1,
-      title: "YOUR BIGGEST STAGE",
-      subtitle: "AWAITS",
-      description: "Audition now for Hornbill Music Festival 2025.",
-      backgroundImage: hero1,
-      primaryAction: { text: "Submit Audition", icon: Mic, link: "/auditions" }
-    },
-    // {
-    //   id: 2,
-    //   title: "INDIA'S BIGGEST",
-    //   subtitle: "MUSIC FESTIVAL",
-    //   description: "10 Days. Endless Music in the Hills of Nagaland.",
-    //   backgroundImage: hero2,
-    //   primaryAction: { text: "Book Tickets", link: "https://ahibi.in/" }
-    // },
-    // {
-    //   id: 3,
-    //   title: "WHERE CULTURE",
-    //   subtitle: "MEETS SOUND",
-    //   description: "Discover the spirit of Nagaland — one celebration, countless memories.",
-    //   backgroundImage: hero3,
-    //   primaryAction: { text: "Learn More", link: "/about" }
-    // }
-  ];
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [heroImages, setHeroImages] = useState<HeroImage[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch hero banners set from Admin Dashboard
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const res = await fetch(`${API_BASE_URL}/hero`);
+        if (!res.ok) throw new Error("Failed to fetch");
+        const data = await res.json();
+        setHeroImages(Array.isArray(data) ? data : []);
+      } catch {
+        toast.error("Failed to load hero images");
+        setHeroImages([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    load();
+  }, []);
+
+  // Auto-advance carousel every 5 seconds
+  useEffect(() => {
+    if (heroImages.length <= 1 || loading) return;
+
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % heroImages.length);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [heroImages.length, loading]);
 
   return (
-    <section className="relative min-h-screen overflow-hidden">
-      <Carousel 
-        className="w-full h-screen"
-        plugins={[
-          Autoplay({
-            delay: 4000,
-            stopOnInteraction: true,
-          }),
-        ]}
-        opts={{
-          align: "start",
-          loop: true,
-        }}
-      >
-        <CarouselContent>
-          {carouselSlides.map((slide) => (
-            <CarouselItem key={slide.id}>
-              <div className="relative min-h-screen px-4 py-8 md:p-8 flex items-center justify-center pb-32 md:pb-24">
-                {/* Background Image */}
-                <div className="absolute inset-0 w-full h-full">
-                  <div 
-                    className="w-full h-full bg-cover bg-center bg-no-repeat"
-                    style={{
-                      backgroundImage: `url("${slide.backgroundImage}")`
-                    }}
+    <section className="w-full bg-black">
+
+      {/* ── HERO CAROUSEL (from Admin / DB) ── */}
+      <div className="relative w-full flex items-center justify-center overflow-hidden bg-black min-h-[40vh]">
+        {loading ? (
+          <div className="py-24 text-center text-white/50 text-sm">Loading…</div>
+        ) : heroImages.length > 0 ? (
+          <>
+            {heroImages.map((image, index) => (
+              <div
+                key={image._id || index}
+                className={`w-full transition-opacity duration-1000 ${index === currentSlide ? "opacity-100" : "opacity-0 absolute inset-0"
+                  }`}
+              >
+                <picture className="block w-full h-auto">
+                  <source media="(min-width:1024px)" srcSet={image.desktop} />
+                  <source media="(max-width:720px)" srcSet={image.mobile} />
+                  <img
+                    src={image.desktop}
+                    alt={image.alt || "Hornbill Music Festival"}
+                    className="w-full h-auto block object-contain md:object-scale-down max-w-none"
+                    style={{ width: "100vw", height: "auto", display: "block" }}
                   />
-                </div>
-                
-                {/* Animated Background Overlay */}
-                <div className="absolute inset-0 festival-bg opacity-60"></div>
-                
-                {/* Dark Overlay for better text readability */}
-                <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/50 to-black/80">
-                  <div className="absolute inset-0 opacity-30" style={{
-                    backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%239C92AC' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`
-                  }}></div>
-                </div>
-
-                {/* Content */}
-                <div className="relative z-10 text-center px-4 max-w-6xl mx-auto w-full">
-                  <div className="animate-fade-in">
-                    <h1 className="font-righteous text-3xl sm:text-4xl md:text-6xl lg:text-8xl mb-4 leading-tight">
-                      <span className="block festival-title neon-text">{slide.title}</span>
-                      <span className="block text-white">{slide.subtitle}</span>
-                    </h1>
-                    
-                    <p className="text-lg sm:text-xl md:text-2xl text-gray-300 mb-8 font-light">
-                      {slide.description}
-                    </p>
-                    
-                    <div className="flex justify-center items-center mb-8 md:mb-12">
-                      {slide.primaryAction.link.startsWith('http') ? (
-                        <a href={slide.primaryAction.link} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
-                          <Button className="btn-festival text-base sm:text-lg px-8 py-4 w-full sm:w-auto">
-                            {slide.primaryAction.icon && <slide.primaryAction.icon className="mr-2" size={18} />}
-                            {slide.primaryAction.text}
-                          </Button>
-                        </a>
-                      ) : (
-                        <Link to={slide.primaryAction.link} className="w-full sm:w-auto">
-                          <Button className="btn-festival text-base sm:text-lg px-8 py-4 w-full sm:w-auto">
-                            {slide.primaryAction.icon && <slide.primaryAction.icon className="mr-2" size={18} />}
-                            {slide.primaryAction.text}
-                          </Button>
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                </picture>
               </div>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-        
-        {/* Custom Navigation Buttons - Hidden on mobile */}
-        {/* <CarouselPrevious className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 border-white/20 hover:bg-black/70 text-white" />
-        <CarouselNext className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 border-white/20 hover:bg-black/70 text-white" /> */}
-      </Carousel>
+            ))}
 
-      {/* Festival Stats - Outside carousel to avoid duplication, positioned to avoid overlap */}
-      <div className="absolute bottom-4 md:bottom-8 left-0 right-0 z-20 px-4">
-        <div 
+            {heroImages.length > 1 && (
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+                {heroImages.map((_, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    onClick={() => setCurrentSlide(index)}
+                    className={`h-2 rounded-full transition-all duration-300 ${index === currentSlide
+                      ? "bg-white w-8"
+                      : "bg-white/50 hover:bg-white/75 w-2"
+                      }`}
+                    aria-label={`Go to slide ${index + 1}`}
+                  />
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          /* Fallback if no banners in DB yet */
+          <picture>
+            <source media="(min-width: 768px)" srcSet="/merchbanner.jpg" />
+            <img
+              src="/mob_merch.jpg"
+              alt="Hornbill Music Festival Merchandise"
+              className="w-full h-auto block object-cover object-center"
+              loading="eager"
+            />
+          </picture>
+        )}
+      </div>
+
+      {/* ── PREVIOUS STATIC / OVERLAY HERO (kept for reference) ──
+      <div className="relative w-full overflow-hidden bg-black">
+        <picture>
+          <source media="(min-width: 768px)" srcSet="/audition_banner.jpeg?v=20260817" />
+          <img
+            src="/audition_banner_mob.jpeg?v=20260817"
+            alt="Ticket to Hornbill - Band Auditions 2026"
+            className="w-full h-auto block object-cover object-center"
+            loading="eager"
+          />
+        </picture>
+      </div>
+      ── END STATIC HERO ── */}
+
+      {/* ── BOOK TICKETS CTA (below banner) ── */}
+      <div className="max-w-6xl mx-auto px-4 pt-8 pb-2">
+        <div className="rounded-2xl border border-festival-orange/30 bg-gradient-to-r from-[#1b2c23]/70 via-black/80 to-[#1b2c23]/70 backdrop-blur-md p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+          <div className="text-center sm:text-left">
+            <h2 className="font-righteous text-xl sm:text-2xl text-white">
+              Hornbill Music Festival <span className="text-festival-orange">2026</span>
+            </h2>
+            <p className="text-gray-300 text-sm sm:text-base mt-1">
+              Book your tickets now for 10 days of music, culture, and live performances.
+            </p>
+          </div>
+          <a
+            href="https://www.ahibi.in/hornbill-festival-2026"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full sm:w-auto shrink-0"
+          >
+            <Button className="btn-festival w-full sm:w-auto px-6 py-5 text-base font-semibold rounded-xl flex items-center justify-center gap-2">
+              <Ticket className="w-5 h-5" />
+              <span>Book Tickets</span>
+              <ExternalLink className="w-4 h-4" />
+            </Button>
+          </a>
+        </div>
+      </div>
+
+      {/* ── STATS ── */}
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        <div
           ref={statsRef}
-          className={`grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 md:gap-6 max-w-6xl mx-auto transition-all duration-1000 ${
-            statsVisible 
-              ? 'opacity-100 translate-y-0' 
-              : 'opacity-0 translate-y-12'
-          }`}
+          className={`grid grid-cols-2 md:grid-cols-4 gap-4 transition-all duration-1000 ${statsVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+            }`}
         >
-          <div className={`festival-card text-center transition-all duration-700 py-2 px-1 sm:py-3 md:py-4 ${
-            statsVisible ? 'animate-scale-in' : ''
-          }`} style={{ animationDelay: statsVisible ? '0ms' : '0ms' }}>
-            <div className="text-lg sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold text-neon-pink mb-1">200+</div>
-            <div className="text-gray-400 text-xs sm:text-sm md:text-base">Musicians</div>
+          <div
+            className={`festival-card text-center transition-all duration-700 py-3 ${statsVisible ? "animate-scale-in" : ""}`}
+            style={{ animationDelay: statsVisible ? "0ms" : "0ms" }}
+          >
+            <div className="text-3xl md:text-4xl font-bold text-[#1e90ff] mb-1">25</div>
+            <div className="text-gray-400 text-sm md:text-base">Years of Festival Legacy</div>
           </div>
-          <div className={`festival-card text-center transition-all duration-700 py-2 px-1 sm:py-3 md:py-4 ${
-            statsVisible ? 'animate-scale-in' : ''
-          }`} style={{ animationDelay: statsVisible ? '150ms' : '0ms' }}>
-            <div className="text-lg sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold text-neon-purple mb-1">17</div>
-            <div className="text-gray-400 text-xs sm:text-sm md:text-base">Tribes</div>
+
+          <div
+            className={`festival-card text-center transition-all duration-700 py-3 ${statsVisible ? "animate-scale-in" : ""}`}
+            style={{ animationDelay: statsVisible ? "150ms" : "0ms" }}
+          >
+            <div className="text-3xl md:text-4xl font-bold text-neon-pink mb-1">10</div>
+            <div className="text-gray-400 text-sm md:text-base">Days of Music &amp; Culture</div>
           </div>
-          <div className={`festival-card text-center transition-all duration-700 py-2 px-1 sm:py-3 md:py-4 ${
-            statsVisible ? 'animate-scale-in' : ''
-          }`} style={{ animationDelay: statsVisible ? '300ms' : '0ms' }}>
-            <div className="text-lg sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold text-electric-orange mb-1">10</div>
-            <div className="text-gray-400 text-xs sm:text-sm md:text-base">Days</div>
+
+          <div
+            className={`festival-card text-center transition-all duration-700 py-3 ${statsVisible ? "animate-scale-in" : ""}`}
+            style={{ animationDelay: statsVisible ? "300ms" : "0ms" }}
+          >
+            <div className="text-3xl md:text-4xl font-bold text-electric-orange mb-1">800+</div>
+            <div className="text-gray-400 text-sm md:text-base">Artists</div>
           </div>
-          <div className={`festival-card text-center transition-all duration-700 py-2 px-1 sm:py-3 md:py-4 ${
-            statsVisible ? 'animate-scale-in' : ''
-          }`} style={{ animationDelay: statsVisible ? '450ms' : '0ms' }}>
-            <div className="text-lg sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold text-cyber-teal mb-1">50K+</div>
-            <div className="text-gray-400 text-xs sm:text-sm md:text-base">Fans</div>
+
+          <div
+            className={`festival-card text-center transition-all duration-700 py-3 ${statsVisible ? "animate-scale-in" : ""}`}
+            style={{ animationDelay: statsVisible ? "450ms" : "0ms" }}
+          >
+            <div className="text-3xl md:text-4xl font-bold text-neon-purple mb-1">3,00,000+</div>
+            <div className="text-gray-400 text-sm md:text-base">Attendance</div>
           </div>
         </div>
       </div>
+
     </section>
   );
 };

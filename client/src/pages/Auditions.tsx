@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar, Upload, Music, Users, Phone, Mail, MapPin, Link, Clock } from 'lucide-react';
+import { Upload, Phone, Mail, MapPin, Link, Clock, Mic, CheckCircle2, Video, Music2 } from 'lucide-react';
 import TermsDialog from '@/components/TermsDialog';
 
 const auditionSchema = z.object({
@@ -35,6 +35,9 @@ const genres = [
 
 export default function Auditions() {
   const [bandPhotoFile, setBandPhotoFile] = useState<File | null>(null);
+  const [bandPhotoUrl, setBandPhotoUrl] = useState<string | null>(null);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const API_BASE_URL = import.meta.env.VITE_SERVER_BASE_URL || '';
   const form = useForm<AuditionFormData>({
@@ -54,7 +57,7 @@ export default function Auditions() {
     },
   });
 
-  const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       // Validate file size (5MB max)
@@ -68,12 +71,40 @@ export default function Auditions() {
         return;
       }
       setBandPhotoFile(file);
+      setPhotoError(null);
+      setIsUploadingPhoto(true);
+      setBandPhotoUrl(null);
+
+      try {
+        const formData = new FormData();
+        formData.append('bandPhoto', file);
+        const res = await fetch(`${API_BASE_URL}/auditions/upload-band-photo`, {
+          method: 'POST',
+          body: formData,
+        });
+        if (!res.ok) {
+          const t = await res.text();
+          throw new Error(t || 'Upload failed');
+        }
+        const data = await res.json();
+        setBandPhotoUrl(data.url);
+      } catch (err: any) {
+        console.error('Photo upload error:', err);
+        setPhotoError('Failed to upload photo. Please try again.');
+        setBandPhotoUrl(null);
+      } finally {
+        setIsUploadingPhoto(false);
+      }
     }
   };
 
   const onSubmit = async (data: AuditionFormData) => {
     if (!bandPhotoFile) {
-      alert('Please upload a band photo');
+      alert('Please select a band photo');
+      return;
+    }
+    if (!bandPhotoUrl) {
+      alert('Please wait for the band photo to finish uploading.');
       return;
     }
   
@@ -93,7 +124,8 @@ export default function Auditions() {
       formData.append('socialLinks', data.socialLinks);
       formData.append('auditionVideoUrl', data.auditionVideoUrl);
       formData.append('termsAccepted', String(data.termsAccepted));
-      formData.append('bandPhoto', bandPhotoFile); // file upload
+      // Use uploaded URL instead of uploading the file with the form
+      formData.append('bandPhotoUrl', bandPhotoUrl);
   
       // Send to backend
       const response = await fetch(`${API_BASE_URL}/auditions`, {
@@ -114,6 +146,7 @@ export default function Auditions() {
       // Reset form
       form.reset();
       setBandPhotoFile(null);
+      setBandPhotoUrl(null);
     } catch (error) {
       console.error('Submission error:', error);
       alert('Something went wrong while submitting your audition. Please try again.');
@@ -125,369 +158,365 @@ export default function Auditions() {
 
   const bandBioLength = form.watch('bandBio')?.length || 0;
   const bandMembersLength = form.watch('bandMembers')?.length || 0;
+  const termsAccepted = form.watch('termsAccepted') || false;
+  const isSubmissionOpen = false;
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Hero Section */}
-      <section className="relative py-20 px-4 sm:px-6 lg:px-8 festival-bg">
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/60"></div>
-        <div className="relative max-w-4xl mx-auto text-center">
-          <div className="flex items-center justify-center mb-6">
-            <Music className="h-12 w-12 text-primary mr-4" />
-            <Calendar className="h-8 w-8 text-accent" />
-          </div>
-          <h1 className="text-4xl md:text-6xl font-righteous festival-title mb-4">
-            Pre-Ticket to Hornbill
-          </h1>
-          <h2 className="text-2xl md:text-3xl text-secondary mb-6">Band Auditions</h2>
-          <p className="text-lg md:text-xl text-gray-300 max-w-3xl mx-auto mb-8">
-            Submit your band's audition for a chance to perform at the prestigious Hornbill Music Festival. 
-            Showcase your talent to industry professionals and music lovers from around the world.
-          </p>
-          
-          {/* Deadline Notice */}
-          <div className="bg-gradient-to-r from-red-500/20 to-orange-500/20 border border-red-500/30 rounded-lg p-4 max-w-2xl mx-auto">
-            <div className="flex items-center justify-center mb-2">
-              <Clock className="h-5 w-5 text-red-400 mr-2" />
-              <span className="text-red-400 font-bold">DEADLINE ALERT</span>
-            </div>
-            <p className="text-white">
-              Auditions window closes on <span className="font-bold text-red-400">September 1st, 2025 (IST)</span>
-            </p>
-            <p className="text-gray-300 text-sm mt-1">
-              Make sure to submit all required materials before the deadline.
-            </p>
-          </div>
-        </div>
-      </section>
 
-      {/* Form Section */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
+      {/* ── Registration Form ── */}
+      <section className="pt-20 sm:pt-24 pb-6 sm:pb-10 px-3 sm:px-6 lg:px-8 bg-gradient-to-b from-black via-zinc-950 to-black">
         <div className="max-w-4xl mx-auto">
-          <Card className="festival-card">
-            <CardHeader>
-              <CardTitle className="text-2xl font-righteous text-primary flex items-center">
-                <Users className="h-6 w-6 mr-2" />
-                Band Registration Form
+          <Card className="bg-zinc-900/90 border border-white/20 shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_20px_60px_-20px_rgba(0,0,0,0.8)] rounded-2xl overflow-hidden">
+            <CardHeader className="border-b border-white/15 bg-zinc-900/80 pb-4 sm:pb-5 px-4 sm:px-6 pt-5 sm:pt-6">
+              <div className="h-1 w-16 rounded-full bg-gradient-to-r from-[#1e90ff] to-[#ff6b00] mb-3" />
+              <CardTitle className="text-xl sm:text-2xl md:text-3xl font-righteous text-white">
+                Band Auditions 2026
               </CardTitle>
-              <CardDescription className="text-lg">
-                Please fill out all required fields carefully. Make sure all information is accurate as this will be used for evaluation and communication.
+              <CardDescription className="text-gray-400 text-xs sm:text-sm mt-1.5 leading-relaxed">
+                {isSubmissionOpen
+                  ? 'Submissions are open. All fields marked * are required. Your details will be used for evaluation and communication.'
+                  : 'Submissions have closed. Thank you for participating!'}
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-                  
-                  {/* Band Information Section */}
-                  <div className="space-y-6">
-                    <h3 className="text-xl font-righteous text-secondary border-b border-secondary/20 pb-2">
-                      Band Information
-                    </h3>
-                    
-                    <FormField
-                      control={form.control}
-                      name="bandName"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-white">Band name *</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="e.g., Trance Effect" 
-                              className="bg-input border-border" 
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
 
-                    <FormField
-                      control={form.control}
-                      name="genre"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-white">Primary genre *</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+            <CardContent className="pt-5 sm:pt-7 px-4 sm:px-6 bg-zinc-900/60">
+              {!isSubmissionOpen ? (
+                <div className="p-8 text-center">
+                  <Clock className="h-12 w-12 text-primary mx-auto mb-4" />
+                  <h2 className="text-2xl md:text-3xl font-righteous text-primary mb-4">Auditions Closed</h2>
+                  <p className="text-lg text-gray-300 mb-4">
+                    Ticket to Hornbill video submissions are now closed. Thank you to every band that applied!
+                  </p>
+                  <p className="text-base text-gray-400 mb-2">
+                    Shortlisted bands will be contacted via email. Stay tuned for updates.
+                  </p>
+                  <p className="text-xl font-bold text-primary">
+                    Follow us on Instagram:{' '}
+                    <a href="https://www.instagram.com/hornbill_music/" target="_blank" rel="noopener noreferrer" className="underline text-white">
+                      @hornbill_music
+                    </a>
+                  </p>
+                </div>
+              ) : (
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6 sm:space-y-8">
+
+                    {/* ── Step 1: Terms ── */}
+                    <div className="rounded-xl border border-orange-400/40 bg-orange-500/[0.07] p-4 sm:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                      <p className="text-xs font-bold text-orange-400 uppercase tracking-widest mb-3 flex items-center gap-1.5">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" /> Step 1 — Terms &amp; Conditions
+                      </p>
+                      <p className="text-xs sm:text-sm text-gray-300 mb-4">
+                        Please read and accept the Terms &amp; Conditions before filling out the form.
+                      </p>
+                      <FormField
+                        control={form.control}
+                        name="termsAccepted"
+                        render={({ field }) => (
+                          <FormItem className="flex flex-row items-start space-x-3 space-y-0">
                             <FormControl>
-                              <SelectTrigger className="bg-input border-border">
-                                <SelectValue placeholder="Select a genre" />
-                              </SelectTrigger>
+                              <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                             </FormControl>
-                            <SelectContent className="bg-popover border-border">
-                              {genres.map((genre) => (
-                                <SelectItem key={genre} value={genre}>
-                                  {genre}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="bandMembers"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-white">Band members & instruments *</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="e.g., Imna — Vocal, Kevi — Guitar, Neito — Bass, Meren — Drums"
-                              className="bg-input border-border min-h-[100px]"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormDescription className="text-gray-400">
-                            {bandMembersLength}/500 characters
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="bandBio"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-white">Short band bio *</FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Tell us about your band's story, musical style, achievements, and what makes you unique... (50-2000 characters)"
-                              className="bg-input border-border min-h-[120px]"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormDescription className="text-gray-400">
-                            {bandBioLength}/2000 characters
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  {/* Contact Information Section */}
-                  <div className="space-y-6">
-                    <h3 className="text-xl font-righteous text-secondary border-b border-secondary/20 pb-2">
-                      Contact Information
-                    </h3>
-                    
-                    <FormField
-                      control={form.control}
-                      name="contactPerson"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-white">Contact person *</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="Full name" 
-                              className="bg-input border-border" 
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="contactEmail"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-white flex items-center">
-                            <Mail className="h-4 w-4 mr-1" />
-                            Contact email *
-                          </FormLabel>
-                          <FormControl>
-                            <Input 
-                              type="email"
-                              placeholder="name@example.com" 
-                              className="bg-input border-border" 
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="contactPhone"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-white flex items-center">
-                            <Phone className="h-4 w-4 mr-1" />
-                            Contact phone (WhatsApp preferred) *
-                          </FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="+91 9XXXXXXXXX" 
-                              className="bg-input border-border" 
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="cityState"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-white flex items-center">
-                            <MapPin className="h-4 w-4 mr-1" />
-                            City & State *
-                          </FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="e.g., Kohima, Nagaland" 
-                              className="bg-input border-border" 
-                              {...field} 
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    <FormField
-                      control={form.control}
-                      name="socialLinks"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-white flex items-center">
-                            <Link className="h-4 w-4 mr-1" />
-                            Social links (optional)
-                          </FormLabel>
-                          <FormControl>
-                            <Textarea
-                              placeholder="Paste links (Instagram/YouTube/Facebook)"
-                              className="bg-input border-border"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-
-                  {/* Media Submission Section */}
-                  <div className="space-y-6">
-                    <h3 className="text-xl font-righteous text-secondary border-b border-secondary/20 pb-2">
-                      Media Submission
-                    </h3>
-                    
-                    <div>
-                      <label className="text-white font-medium flex items-center mb-2">
-                        <Upload className="h-4 w-4 mr-1" />
-                        Band photo *
-                      </label>
-                      <div className="border-2 border-dashed border-border rounded-lg p-6 text-center bg-input/50">
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/jpg,image/png"
-                          onChange={handlePhotoUpload}
-                          className="hidden"
-                          id="band-photo"
-                        />
-                        <label 
-                          htmlFor="band-photo" 
-                          className="cursor-pointer flex flex-col items-center"
-                        >
-                          <Upload className="h-8 w-8 text-gray-400 mb-2" />
-                          <span className="text-white mb-1">
-                            {bandPhotoFile ? bandPhotoFile.name : 'Click to upload band photo'}
-                          </span>
-                          <span className="text-gray-400 text-sm">
-                            JPG/PNG, max 5MB, min 1200×800px
-                          </span>
-                        </label>
-                      </div>
+                            <div className="space-y-1 leading-none">
+                              <FormLabel className="text-white text-sm">
+                                I confirm I have the rights to submit this material and agree to the{' '}
+                                <TermsDialog />.
+                              </FormLabel>
+                              <FormMessage />
+                            </div>
+                          </FormItem>
+                        )}
+                      />
                     </div>
 
-                    <FormField
-                      control={form.control}
-                      name="auditionVideoUrl"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel className="text-white">Audition video link (YouTube/Vimeo) *</FormLabel>
-                          <FormControl>
-                            <Input 
-                              placeholder="Paste full URL" 
-                              className="bg-input border-border" 
-                              {...field} 
+                    {/* ── Steps 2 & 3 locked until terms accepted ── */}
+                    <fieldset disabled={!termsAccepted} className={!termsAccepted ? 'opacity-40 pointer-events-none select-none' : 'space-y-6 sm:space-y-8'}>
+
+                      {/* ── Step 2: Band Information ── */}
+                      <div className="space-y-4 sm:space-y-5 rounded-xl border border-white/15 bg-black/30 p-4 sm:p-5">
+                        <div className="flex items-center gap-2 sm:gap-3 border-l-4 border-orange-400 pl-3 pb-1">
+                          <Music2 className="h-4 w-4 sm:h-5 sm:w-5 text-orange-400 shrink-0" />
+                          <h3 className="text-lg sm:text-xl font-righteous text-white">
+                            Step 2 — Band Information
+                          </h3>
+                        </div>
+
+                        {/* Band Name + Genre — stacked on mobile, side by side on md+ */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                          <FormField
+                            control={form.control}
+                            name="bandName"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-white">Band name *</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="e.g., Trance Effect" className="bg-zinc-950/80 border-white/20 text-white placeholder:text-gray-500 focus-visible:border-orange-400/60 focus-visible:ring-orange-400/30" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="genre"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-white">Primary genre *</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                  <FormControl>
+                                    <SelectTrigger className="bg-zinc-950/80 border-white/20 text-white placeholder:text-gray-500 focus-visible:border-orange-400/60 focus-visible:ring-orange-400/30">
+                                      <SelectValue placeholder="Select a genre" />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent className="bg-popover border-border">
+                                    {genres.map((genre) => (
+                                      <SelectItem key={genre} value={genre}>{genre}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        {/* Band Photo Upload */}
+                        <div>
+                          <label className="text-white font-medium flex flex-wrap items-center gap-1.5 mb-2 text-sm">
+                            <Upload className="h-4 w-4 text-festival-orange shrink-0" />
+                            Band photo *
+                            <span className="text-gray-500 text-xs font-normal">JPG/PNG · max 5 MB · min 1200×800 px</span>
+                          </label>
+                          <div className={`border-2 border-dashed rounded-xl transition-colors duration-200 ${bandPhotoUrl ? 'border-green-500/60 bg-green-900/10' : 'border-white/25 bg-zinc-950/60 hover:border-orange-400/50'}`}>
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/jpg,image/png"
+                              onChange={handlePhotoUpload}
+                              className="hidden"
+                              id="band-photo"
                             />
-                          </FormControl>
-                          <FormDescription className="text-gray-400">
-                            Share a performance video that best represents your band's talent and style.
-                          </FormDescription>
-                          <FormMessage />
-                        </FormItem>
+                            <label htmlFor="band-photo" className="cursor-pointer flex flex-col sm:flex-row items-center gap-4 p-5">
+                              {bandPhotoUrl ? (
+                                <img src={bandPhotoUrl} alt="Band preview" className="w-24 h-16 object-cover rounded-lg border border-green-500/40 shrink-0" />
+                              ) : (
+                                <div className="w-16 h-16 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                                  <Upload className="h-7 w-7 text-gray-400" />
+                                </div>
+                              )}
+                              <div className="text-center sm:text-left">
+                                <p className="text-white text-sm font-medium">
+                                  {bandPhotoFile ? bandPhotoFile.name : 'Click to upload band photo'}
+                                </p>
+                                {isUploadingPhoto && <p className="text-yellow-300 text-xs mt-1">Uploading… please wait</p>}
+                                {!isUploadingPhoto && bandPhotoUrl && <p className="text-green-400 text-xs mt-1 flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Uploaded successfully</p>}
+                                {photoError && <p className="text-red-400 text-xs mt-1">{photoError}</p>}
+                                {!bandPhotoFile && <p className="text-gray-500 text-xs mt-1">JPG or PNG up to 5 MB</p>}
+                              </div>
+                            </label>
+                          </div>
+                        </div>
+
+                        <FormField
+                          control={form.control}
+                          name="bandMembers"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-white">Band members &amp; instruments *</FormLabel>
+                              <FormControl>
+                                <Textarea
+                                  placeholder="e.g., Imna — Vocal, Kevi — Guitar, Neito — Bass, Meren — Drums"
+                                  className="bg-zinc-950/80 border-white/20 text-white placeholder:text-gray-500 focus-visible:border-orange-400/60 focus-visible:ring-orange-400/30 min-h-[90px]"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormDescription className="text-gray-500 text-xs text-right">
+                                {bandMembersLength}/500
+                              </FormDescription>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="bandBio"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-white">Short band bio *</FormLabel>
+                              <FormControl>
+                                <Textarea
+                                  placeholder="Tell us about your band's story, musical style, achievements, and what makes you unique… (50–2000 characters)"
+                                  className="bg-zinc-950/80 border-white/20 text-white placeholder:text-gray-500 focus-visible:border-orange-400/60 focus-visible:ring-orange-400/30 min-h-[110px]"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormDescription className="text-gray-500 text-xs text-right">
+                                {bandBioLength}/2000
+                              </FormDescription>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        {/* Audition Video */}
+                        <FormField
+                          control={form.control}
+                          name="auditionVideoUrl"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-white flex items-center gap-1.5">
+                                <Video className="h-4 w-4 text-festival-orange" />
+                                Audition video link *
+                              </FormLabel>
+                              <FormControl>
+                                <Input placeholder="YouTube / Vimeo / Google Drive URL" className="bg-zinc-950/80 border-white/20 text-white placeholder:text-gray-500 focus-visible:border-orange-400/60 focus-visible:ring-orange-400/30" {...field} />
+                              </FormControl>
+                              <FormDescription className="text-gray-500 text-xs">
+                                Share a live performance video that best represents your band's talent and energy.
+                              </FormDescription>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      {/* ── Step 3: Contact Information ── */}
+                      <div className="space-y-4 sm:space-y-5 mt-6 rounded-xl border border-white/15 bg-black/30 p-4 sm:p-5">
+                        <div className="flex items-center gap-2 sm:gap-3 border-l-4 border-orange-400 pl-3 pb-1">
+                          <Phone className="h-4 w-4 sm:h-5 sm:w-5 text-orange-400 shrink-0" />
+                          <h3 className="text-lg sm:text-xl font-righteous text-white">
+                            Step 3 — Contact Information
+                          </h3>
+                        </div>
+
+                        {/* Contact Person + City — stacked on mobile */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                          <FormField
+                            control={form.control}
+                            name="contactPerson"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-white">Contact person *</FormLabel>
+                                <FormControl>
+                                  <Input placeholder="Full name" className="bg-zinc-950/80 border-white/20 text-white placeholder:text-gray-500 focus-visible:border-orange-400/60 focus-visible:ring-orange-400/30" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="cityState"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-white flex items-center gap-1">
+                                  <MapPin className="h-4 w-4 text-festival-orange" /> City &amp; State *
+                                </FormLabel>
+                                <FormControl>
+                                  <Input placeholder="e.g., Kohima, Nagaland" className="bg-zinc-950/80 border-white/20 text-white placeholder:text-gray-500 focus-visible:border-orange-400/60 focus-visible:ring-orange-400/30" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        {/* Email + Phone — stacked on mobile */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                          <FormField
+                            control={form.control}
+                            name="contactEmail"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-white flex items-center gap-1">
+                                  <Mail className="h-4 w-4 text-festival-orange" /> Contact email *
+                                </FormLabel>
+                                <FormControl>
+                                  <Input type="email" placeholder="name@example.com" className="bg-zinc-950/80 border-white/20 text-white placeholder:text-gray-500 focus-visible:border-orange-400/60 focus-visible:ring-orange-400/30" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="contactPhone"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-white flex items-center gap-1">
+                                  <Phone className="h-4 w-4 text-festival-orange" /> Phone (WhatsApp) *
+                                </FormLabel>
+                                <FormControl>
+                                  <Input placeholder="+91 9XXXXXXXXX" className="bg-zinc-950/80 border-white/20 text-white placeholder:text-gray-500 focus-visible:border-orange-400/60 focus-visible:ring-orange-400/30" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        <FormField
+                          control={form.control}
+                          name="socialLinks"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-white flex items-center gap-1">
+                                <Link className="h-4 w-4 text-festival-orange" /> Social links
+                                <span className="text-gray-500 text-xs font-normal ml-1">(optional)</span>
+                              </FormLabel>
+                              <FormControl>
+                                <Textarea
+                                  placeholder="Instagram, YouTube, Facebook — paste one link per line"
+                                  className="bg-zinc-950/80 border-white/20 text-white placeholder:text-gray-500 focus-visible:border-orange-400/60 focus-visible:ring-orange-400/30 min-h-[70px]"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                    </fieldset>
+
+                    {/* ── Submit ── */}
+                    <div className="pt-2">
+                      {!termsAccepted && (
+                        <p className="text-center text-xs sm:text-sm text-gray-500 mb-3">
+                          Accept the Terms &amp; Conditions above to unlock the form.
+                        </p>
                       )}
-                    />
-                  </div>
+                      <Button
+                        type="submit"
+                        className="w-full btn-festival text-sm sm:text-base py-4 sm:py-5 flex items-center justify-center gap-2 min-h-[48px]"
+                        disabled={!termsAccepted || isSubmitting}
+                      >
+                        {isSubmitting ? (
+                          <>
+                            <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
+                            Submitting…
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+                            Submit Audition
+                          </>
+                        )}
+                      </Button>
+                      <p className="text-center text-xs text-gray-600 mt-3">
+                        Shortlisted bands will be contacted via the email provided above.
+                      </p>
+                    </div>
 
-                  {/* Terms and Conditions */}
-                  <FormField
-  control={form.control}
-  name="termsAccepted"
-  render={({ field }) => (
-    <FormItem className="flex flex-row items-start space-x-3 space-y-0">
-      <FormControl>
-        <Checkbox
-          checked={field.value}
-          onCheckedChange={field.onChange}
-        />
-      </FormControl>
-      <div className="space-y-1 leading-none">
-        <FormLabel className="text-white text-sm">
-          I confirm I have the rights to submit this material and agree to the{" "}
-          <TermsDialog />. By submitting, I grant TaFMA/Hornbill Music Festival 
-          permission to review materials for audition purposes while retaining all rights 
-          to the content.
-        </FormLabel>
-        <FormMessage />
-      </div>
-    </FormItem>
-  )}
-/>
-
-                  {/* Submit Button */}
-                  <Button 
-                    type="submit" 
-                    className="w-full btn-festival text-lg py-6"
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting ? 'Submitting Audition...' : 'Submit Audition'}
-                  </Button>
-                </form>
-              </Form>
-
-              {/* Privacy & Terms Footer */}
-              <div className="mt-8 p-4 bg-gray-800/50 rounded-lg">
-                <h4 className="text-white font-medium mb-2">Privacy & Terms:</h4>
-                <p className="text-gray-300 text-sm leading-relaxed">
-                  By submitting, you grant TaFMA/Hornbill Music Festival permission to review your materials for audition purposes. 
-                  You retain all rights to your content. Personal data will be used only for selection/communication and not shared 
-                  outside the organizing team. For queries, contact{' '}
-                  <a href="mailto:auditions@hornbillmusicfestival.com" className="text-primary hover:underline">
-                    auditions@hornbillmusicfestival.com
-                  </a>
-                </p>
-              </div>
+                  </form>
+                </Form>
+              )}
             </CardContent>
           </Card>
         </div>
       </section>
+
     </div>
   );
 }

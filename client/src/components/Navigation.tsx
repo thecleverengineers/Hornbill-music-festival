@@ -1,28 +1,35 @@
-
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Music, Mic, Info, Mountain, Calendar, Image } from 'lucide-react';
+import { Menu, X, Music, Mic, Info, Mountain, Calendar, Image, Users, Youtube, ShoppingBag, Ticket } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+
+//import logo from '@/assets/logo/hmf-logo.png';
 
 export function Navigation() {
   const [isOpen, setIsOpen] = useState(false);
   const location = useLocation();
 
-  // Desktop navigation items (original)
+  // Desktop navigation items (Book Tickets is the primary CTA button on right)
   const navigation = [
-    { name: 'Home', href: '/', icon: Music, shortName: 'Home' },
-    // { name: 'Hornbill Festival', href: '/hornbill-music-festival', icon: Mountain, shortName: 'Festival' },
-    { name: 'Pre-Ticket to Hornbill', href: '/auditions', icon: Mic, shortName: 'Auditions' },
+    //{ name: 'Home', href: '/', icon: Music, shortName: 'Home' },
+    // { name: 'Auditions', href: '/auditions', icon: Mic, shortName: 'Auditions' },
+    { name: 'Merch', href: '/merch', icon: ShoppingBag, shortName: 'Merch' },
+    { name: 'Gallery', href: '/gallery', icon: Image, shortName: 'Gallery' },
+    { name: 'Media', href: '/media', icon: Youtube, shortName: 'Media' },
+    { name: 'Schedule', href: '/schedule', icon: Calendar, shortName: 'Schedule' },
+    // { name: 'Artists', href: '/artists', icon: Users, shortName: 'Artists' },
     { name: 'About', href: '/about', icon: Info, shortName: 'About' },
   ];
 
   // Mobile navigation items (includes additional items)
   const mobileNavigation = [
-    { name: 'Home', href: '/', icon: Music, shortName: 'Home' },
-    // { name: 'Hornbill Festival', href: '/hornbill-music-festival', icon: Mountain, shortName: 'Festival' },
-    { name: 'Pre-Ticket to Hornbill', href: '/auditions', icon: Mic, shortName: 'Auditions' },
-    // { name: 'Schedule', href: '/schedule', icon: Calendar, shortName: 'Schedule' },
-    // { name: 'Gallery', href: '/gallery', icon: Image, shortName: 'Gallery' },
+    // { name: 'Home', href: '/', icon: Music, shortName: 'Home' },
+    // { name: 'Auditions', href: '/auditions', icon: Mic, shortName: 'Auditions' },
+    { name: 'Merch', href: '/merch', icon: ShoppingBag, shortName: 'Merch' },
+    { name: 'Gallery', href: '/gallery', icon: Image, shortName: 'Gallery' },
+    { name: 'Media', href: '/media', icon: Youtube, shortName: 'Media' },
+    { name: 'Schedule', href: '/schedule', icon: Calendar, shortName: 'Schedule' },
+    // { name: 'Artists', href: '/artists', icon: Users, shortName: 'Artists' },
     { name: 'About', href: '/about', icon: Info, shortName: 'About' },
   ];
 
@@ -38,7 +45,7 @@ export function Navigation() {
     } else {
       document.body.style.overflow = 'unset';
     }
-    
+
     // Cleanup on unmount
     return () => {
       document.body.style.overflow = 'unset';
@@ -54,42 +61,56 @@ export function Navigation() {
             {/* Logo */}
             <Link to="/" className="flex items-center space-x-2 z-50 relative">
               {/* <div className="w-8 h-8 bg-gradient-to-r from-pink-500 to-purple-600 rounded-lg flex items-center justify-center"> */}
-                <img src="/src/assets/logo/tafma-logo.png" alt="TaFMA Logo" className="w-14 h-12" />
+              <img
+                src="/hmf-logo.png?v=20260817"
+                alt="HMF Logo"
+                className="w-12 h-12"
+                loading="lazy"
+                decoding="async"
+              />
+
               {/* </div> */}
-              <span className="text-xl font-righteous text-white">TaFMA</span>
+              <span className="text-xl font-righteous text-white">Hornbill Music Festival</span>
             </Link>
 
             {/* Desktop Navigation */}
-            <div className="hidden md:flex items-center space-x-8">
+            <div className="hidden md:flex items-center space-x-7">
               {navigation.map((item) => {
                 const Icon = item.icon;
                 return (
                   <Link
                     key={item.name}
                     to={item.href}
-                    className={`flex items-center space-x-1 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                      location.pathname === item.href
-                        ? 'bg-primary/20 text-primary'
+                    className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${location.pathname === item.href
+                        ? 'bg-festival-orange/20 text-festival-orange border border-festival-orange/30'
                         : 'text-gray-300 hover:text-white hover:bg-gray-800'
-                    }`}
+                      }`}
                   >
                     <Icon className="w-4 h-4" />
                     <span>{item.name}</span>
                   </Link>
                 );
               })}
-              <a href="https://ahibi.in/" target="_blank" rel="noopener noreferrer">
-                <Button className="btn-festival ml-4">
-                  Book Tickets
+
+              {/* Book Tickets CTA button */}
+              <a
+                href="https://www.ahibi.in/hornbill-festival-2026"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Button className="btn-festival ml-3 flex items-center gap-2">
+                  <Ticket className="w-4 h-4" />
+                  <span>Book Tickets</span>
                 </Button>
               </a>
+
             </div>
 
             {/* Mobile menu button */}
             <div className="md:hidden z-50 relative">
               <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="text-gray-300 hover:text-white p-2 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className="text-gray-300 hover:text-white p-2 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-festival-orange/50"
                 aria-label="Toggle mobile menu"
               >
                 {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -99,21 +120,19 @@ export function Navigation() {
         </div>
 
         {/* Modern Mobile Menu Overlay */}
-        <div className={`md:hidden fixed inset-0 top-16 z-40 transition-all duration-300 ease-in-out ${
-          isOpen 
-            ? 'opacity-100 visible' 
+        <div className={`md:hidden fixed inset-0 top-16 z-40 transition-all duration-300 ease-in-out ${isOpen
+            ? 'opacity-100 visible'
             : 'opacity-0 invisible pointer-events-none'
-        }`}>
+          }`}>
           {/* Dark backdrop */}
-          <div 
+          <div
             className="absolute inset-0 bg-black/80 backdrop-blur-sm"
             onClick={() => setIsOpen(false)}
           />
-          
+
           {/* Modern menu panel */}
-          <div className={`absolute top-0 left-0 right-0 bg-black/95 backdrop-blur-md border-b border-gray-700/50 transition-transform duration-300 ease-out ${
-            isOpen ? 'translate-y-0' : '-translate-y-full'
-          }`}>
+          <div className={`absolute top-0 left-0 right-0 bg-black/95 backdrop-blur-md border-b border-gray-700/50 transition-transform duration-300 ease-out ${isOpen ? 'translate-y-0' : '-translate-y-full'
+            }`}>
             <div className="px-6 py-6">
               {/* Navigation items in rows */}
               <div className="space-y-2 mb-6">
@@ -124,11 +143,10 @@ export function Navigation() {
                       key={item.name}
                       to={item.href}
                       onClick={() => setIsOpen(false)}
-                      className={`flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 ${
-                        location.pathname === item.href
-                          ? 'bg-primary/20 text-primary border border-primary/30'
+                      className={`flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 active:scale-95 ${location.pathname === item.href
+                          ? 'bg-festival-orange/20 text-festival-orange border border-festival-orange/30'
                           : 'bg-gray-800/50 text-gray-300 hover:text-white hover:bg-gray-800/80 border border-gray-700/50'
-                      }`}
+                        }`}
                     >
                       <Icon className="w-4 h-4" />
                       <span className="text-sm font-medium">
@@ -138,14 +156,29 @@ export function Navigation() {
                   );
                 })}
               </div>
-              
+
               {/* Call to action button */}
-              <a href="https://ahibi.in/" target="_blank" rel="noopener noreferrer">
+              {/* Auditions commented out
+              <Link to="/auditions">
                 <Button 
                   className="btn-festival w-full py-3 text-base font-semibold rounded-xl"
                   onClick={() => setIsOpen(false)}
                 >
-                  Book Tickets
+                  Auditions Closed
+                </Button>
+              </Link>
+              */}
+              <a
+                href="https://www.ahibi.in/hornbill-festival-2026"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsOpen(false)}
+              >
+                <Button
+                  className="btn-festival w-full py-3 text-base font-semibold rounded-xl flex items-center justify-center gap-2"
+                >
+                  <Ticket className="w-5 h-5" />
+                  <span>Book Tickets</span>
                 </Button>
               </a>
             </div>
@@ -155,22 +188,21 @@ export function Navigation() {
 
       {/* Bottom Mobile Navigation */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 bg-black/95 backdrop-blur-md border-t border-gray-700/50 z-50">
-        <div className="flex justify-around items-center py-2 px-1 safe-area-inset-bottom">
-          {navigation.map((item) => {
+        <div className="flex justify-around items-center py-1.5 px-1 safe-area-inset-bottom">
+          {mobileNavigation.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.href;
             return (
               <Link
                 key={item.name}
                 to={item.href}
-                className={`flex flex-col items-center justify-center py-2 px-2 rounded-lg min-w-[60px] transition-all duration-200 active:scale-95 ${
-                  isActive
-                    ? 'text-primary bg-primary/10'
+                className={`flex flex-col items-center justify-center py-1.5 px-2 rounded-lg min-w-[55px] transition-all duration-200 active:scale-95 relative ${isActive
+                    ? 'text-festival-orange bg-festival-orange/10'
                     : 'text-gray-400 hover:text-white active:bg-gray-800/50'
-                }`}
+                  }`}
               >
-                <Icon className={`w-5 h-5 mb-1 ${isActive ? 'text-primary' : ''}`} />
-                <span className={`text-xs font-medium ${isActive ? 'text-primary' : ''}`}>
+                <Icon className={`w-5 h-5 mb-0.5 ${isActive ? 'text-festival-orange' : ''}`} />
+                <span className={`text-[11px] font-medium leading-tight ${isActive ? 'text-festival-orange font-semibold' : ''}`}>
                   {item.shortName}
                 </span>
               </Link>
